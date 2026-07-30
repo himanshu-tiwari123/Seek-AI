@@ -6,7 +6,13 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Video
 from app.db.session import get_db
-from app.models.schemas import TranscriptOut, TranscriptSegmentOut, VideoOut
+from app.models.schemas import (
+    ChunkOut,
+    ChunksOut,
+    TranscriptOut,
+    TranscriptSegmentOut,
+    VideoOut,
+)
 
 router = APIRouter(prefix="/videos", tags=["videos"])
 
@@ -42,4 +48,24 @@ def get_transcript(video_id: str, db: Session = Depends(get_db)) -> TranscriptOu
         video_id=video.id,
         segment_count=len(segments),
         segments=segments,
+    )
+
+
+@router.get("/{video_id}/chunks", response_model=ChunksOut)
+def get_chunks(video_id: str, db: Session = Depends(get_db)) -> ChunksOut:
+    video = db.get(Video, video_id)
+    if video is None:
+        raise HTTPException(status_code=404, detail="Video not found")
+    if not video.chunks_json:
+        raise HTTPException(
+            status_code=404,
+            detail="Chunks not ready yet (still processing or failed)",
+        )
+
+    raw = json.loads(video.chunks_json)
+    chunks = [ChunkOut.model_validate(item) for item in raw]
+    return ChunksOut(
+        video_id=video.id,
+        chunk_count=len(chunks),
+        chunks=chunks,
     )

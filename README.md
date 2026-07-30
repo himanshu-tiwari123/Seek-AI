@@ -37,15 +37,19 @@ SeekAI/
 **Step 1 done:** backend scaffold + Docker Compose for Qdrant + config/ORM skeleton.  
 **Step 2 done:** upload API + Video/Job records + visible FIFO queue positions.  
 **Step 3 done:** FIFO background worker + FFmpeg mono 16 kHz WAV extract + job stage updates.  
-**Step 4 done:** faster-whisper transcription + confidence filter; `GET /api/videos/{id}/transcript`.
+**Step 4 done:** faster-whisper transcription + confidence filter; `GET /api/videos/{id}/transcript`.  
+**Step 5 done:** overlapping chunker (30s / 10s overlap) + unit tests; `GET /api/videos/{id}/chunks`.
 
-Pipeline now pauses at ~50% after transcription (*chunking comes next*).  
-`audio_path` is stored internally only — not returned in `VideoOut`.
+Pipeline now pauses at ~65% after chunking (*embeddings come next*).
 
-First Whisper run downloads the `base` model (~140MB) and is slow on CPU.
+```bash
+cd backend
+.\.venv\Scripts\activate
+pip install pytest
+pytest tests/test_chunker.py -v
+```
 
-Next step: overlapping chunker (+ unit tests).
-
+Next step: BGE embeddings + Qdrant indexing.
 ## Quick start (backend only, for now)
 
 ```bash

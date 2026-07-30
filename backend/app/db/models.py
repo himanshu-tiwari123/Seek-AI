@@ -43,6 +43,8 @@ class Video(Base):
     audio_path: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     # JSON list of {start, end, text, avg_logprob, no_speech_prob} after confidence filter
     transcript_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # JSON list of {index, start_time, end_time, text, segment_count}
+    chunks_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

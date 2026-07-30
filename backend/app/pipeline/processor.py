@@ -10,12 +10,13 @@ from pathlib import Path
 from app.db.models import Job, JobStage, JobStatus, Video
 from app.db.session import SessionLocal
 from app.services import audio as audio_service
+from app.services import chunker as chunker_service
 from app.services import queue as queue_service
 from app.services import transcription as transcription_service
 
 logger = logging.getLogger(__name__)
 
-TRANSCRIPT_READY_MESSAGE = "Transcript ready — chunking comes next"
+CHUNKS_READY_MESSAGE = "Chunks ready — embeddings come next"
 
 
 def process_job(job_id: str) -> None:
@@ -84,21 +85,36 @@ def process_job(job_id: str) -> None:
                 [s.to_dict() for s in segments],
                 ensure_ascii=False,
             )
+            db.commit()
+            logger.info("Job %s transcript ready: %s", job_id, stats)
+
+            # --- Stage: chunking ---
+            queue_service.update_job(
+                db,
+                job,
+                stage=JobStage.chunking,
+                progress_pct=55,
+                message="Building overlapping transcript chunks…",
+            )
+            db.commit()
+
+            chunks = chunker_service.chunk_transcript([s.to_dict() for s in segments])
+            video.chunks_json = json.dumps(
+                [c.to_dict() for c in chunks],
+                ensure_ascii=False,
+            )
 
             queue_service.update_job(
                 db,
                 job,
                 status=JobStatus.processing,
-                stage=JobStage.transcribing,
-                progress_pct=50,
-                message=(
-                    f"{TRANSCRIPT_READY_MESSAGE} "
-                    f"(kept {stats['kept_segments']}/{stats['raw_segments']} segments)"
-                ),
+                stage=JobStage.chunking,
+                progress_pct=65,
+                message=f"{CHUNKS_READY_MESSAGE} ({len(chunks)} chunks)",
                 error=None,
             )
             db.commit()
-            logger.info("Job %s transcript ready: %s", job_id, stats)
+            logger.info("Job %s chunks ready: %s", job_id, len(chunks))
 
         except audio_service.AudioExtractionError as exc:
             queue_service.update_job(
@@ -124,6 +140,18 @@ def process_job(job_id: str) -> None:
             )
             db.commit()
             logger.warning("Job %s transcription failed: %s", job_id, exc)
+        except chunker_service.ChunkingError as exc:
+            queue_service.update_job(
+                db,
+                job,
+                status=JobStatus.failed,
+                stage=JobStage.failed,
+                progress_pct=100,
+                message="Chunking failed",
+                error=str(exc),
+            )
+            db.commit()
+            logger.warning("Job %s chunking failed: %s", job_id, exc)
         except Exception as exc:  # noqa: BLE001 — surface unexpected errors on the job
             queue_service.update_job(
                 db,

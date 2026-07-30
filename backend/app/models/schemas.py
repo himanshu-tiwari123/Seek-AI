@@ -30,6 +30,20 @@ class TranscriptOut(BaseModel):
     segments: list[TranscriptSegmentOut]
 
 
+class ChunkOut(BaseModel):
+    index: int
+    start_time: float
+    end_time: float
+    text: str
+    segment_count: int
+
+
+class ChunksOut(BaseModel):
+    video_id: str
+    chunk_count: int
+    chunks: list[ChunkOut]
+
+
 class JobOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -29,6 +29,10 @@ class Settings(BaseSettings):
 
     embedding_model: str = "BAAI/bge-small-en-v1.5"
 
+    # Overlapping transcript windows (seconds)
+    chunk_window_seconds: float = 30.0
+    chunk_overlap_seconds: float = 10.0
+
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     @property

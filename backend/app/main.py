@@ -27,6 +27,8 @@ def _ensure_sqlite_columns() -> None:
         alters.append("ALTER TABLE videos ADD COLUMN audio_path VARCHAR(1024)")
     if "transcript_json" not in cols:
         alters.append("ALTER TABLE videos ADD COLUMN transcript_json TEXT")
+    if "chunks_json" not in cols:
+        alters.append("ALTER TABLE videos ADD COLUMN chunks_json TEXT")
     if alters:
         with engine.begin() as conn:
             for stmt in alters:
