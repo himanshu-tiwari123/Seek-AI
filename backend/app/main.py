@@ -7,6 +7,7 @@ from sqlalchemy import inspect, text
 
 from app.api.health import router as health_router
 from app.api.jobs import router as jobs_router
+from app.api.search import router as search_router
 from app.api.upload import router as upload_router
 from app.api.videos import router as videos_router
 from app.config import settings
@@ -61,3 +62,4 @@ app.include_router(health_router, prefix="/api")
 app.include_router(upload_router, prefix="/api")
 app.include_router(videos_router, prefix="/api")
 app.include_router(jobs_router, prefix="/api")
+app.include_router(search_router, prefix="/api")

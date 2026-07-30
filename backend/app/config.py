@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     max_duration_seconds: int = 900
 
     qdrant_url: str = "http://127.0.0.1:6333"
+    qdrant_api_key: str | None = None
     qdrant_collection: str = "seekai_chunks"
 
     whisper_model: str = "base"

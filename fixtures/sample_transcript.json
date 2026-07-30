@@ -1,0 +1,14 @@
+{
+  "video_id": "eval-sample-001",
+  "description": "Synthetic tech-talk transcript for early retrieval eval (no real media required).",
+  "segments": [
+    {"start": 0.0, "end": 8.0, "text": "Welcome everyone. Today we cover backend performance and system design."},
+    {"start": 8.0, "end": 18.0, "text": "First we will talk about database scaling when a single Postgres instance is not enough."},
+    {"start": 18.0, "end": 28.0, "text": "Vertical scaling means bigger machines. Horizontal scaling means adding more servers."},
+    {"start": 28.0, "end": 40.0, "text": "Sharding helps distribute load across many databases by splitting data by user id or tenant."},
+    {"start": 40.0, "end": 52.0, "text": "Caching with Redis can reduce read latency for hot keys and session data."},
+    {"start": 52.0, "end": 64.0, "text": "Message queues like Kafka help decouple producers and consumers in event driven systems."},
+    {"start": 64.0, "end": 76.0, "text": "For retrieval augmented generation we embed chunks and store vectors in Qdrant."},
+    {"start": 76.0, "end": 88.0, "text": "Finally we discuss monitoring with metrics, logs, and traces for production readiness."}
+  ]
+}

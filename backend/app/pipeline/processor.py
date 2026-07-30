@@ -11,12 +11,12 @@ from app.db.models import Job, JobStage, JobStatus, Video
 from app.db.session import SessionLocal
 from app.services import audio as audio_service
 from app.services import chunker as chunker_service
+from app.services import embeddings as embeddings_service
 from app.services import queue as queue_service
 from app.services import transcription as transcription_service
+from app.services import vector_store as vector_store_service
 
 logger = logging.getLogger(__name__)
-
-CHUNKS_READY_MESSAGE = "Chunks ready — embeddings come next"
 
 
 def process_job(job_id: str) -> None:
@@ -99,22 +99,50 @@ def process_job(job_id: str) -> None:
             db.commit()
 
             chunks = chunker_service.chunk_transcript([s.to_dict() for s in segments])
-            video.chunks_json = json.dumps(
-                [c.to_dict() for c in chunks],
-                ensure_ascii=False,
+            chunk_dicts = [c.to_dict() for c in chunks]
+            video.chunks_json = json.dumps(chunk_dicts, ensure_ascii=False)
+            db.commit()
+            logger.info("Job %s chunks ready: %s", job_id, len(chunks))
+
+            # --- Stage: embedding ---
+            queue_service.update_job(
+                db,
+                job,
+                stage=JobStage.embedding,
+                progress_pct=75,
+                message="Embedding chunks (BGE — first run downloads the model)…",
+            )
+            db.commit()
+
+            vectors = embeddings_service.embed_passages([c.text for c in chunks])
+
+            # --- Stage: indexing ---
+            queue_service.update_job(
+                db,
+                job,
+                stage=JobStage.indexing,
+                progress_pct=90,
+                message="Upserting vectors to Qdrant…",
+            )
+            db.commit()
+
+            count = vector_store_service.upsert_chunks(
+                video_id=video.id,
+                chunks=chunk_dicts,
+                vectors=vectors,
             )
 
             queue_service.update_job(
                 db,
                 job,
-                status=JobStatus.processing,
-                stage=JobStage.chunking,
-                progress_pct=65,
-                message=f"{CHUNKS_READY_MESSAGE} ({len(chunks)} chunks)",
+                status=JobStatus.ready,
+                stage=JobStage.ready,
+                progress_pct=100,
+                message=f"Ready — indexed {count} chunks",
                 error=None,
             )
             db.commit()
-            logger.info("Job %s chunks ready: %s", job_id, len(chunks))
+            logger.info("Job %s ready (%s vectors)", job_id, count)
 
         except audio_service.AudioExtractionError as exc:
             queue_service.update_job(
@@ -152,6 +180,30 @@ def process_job(job_id: str) -> None:
             )
             db.commit()
             logger.warning("Job %s chunking failed: %s", job_id, exc)
+        except embeddings_service.EmbeddingError as exc:
+            queue_service.update_job(
+                db,
+                job,
+                status=JobStatus.failed,
+                stage=JobStage.failed,
+                progress_pct=100,
+                message="Embedding failed",
+                error=str(exc),
+            )
+            db.commit()
+            logger.warning("Job %s embedding failed: %s", job_id, exc)
+        except vector_store_service.VectorStoreError as exc:
+            queue_service.update_job(
+                db,
+                job,
+                status=JobStatus.failed,
+                stage=JobStage.failed,
+                progress_pct=100,
+                message="Vector indexing failed",
+                error=str(exc),
+            )
+            db.commit()
+            logger.warning("Job %s vector store failed: %s", job_id, exc)
         except Exception as exc:  # noqa: BLE001 — surface unexpected errors on the job
             queue_service.update_job(
                 db,

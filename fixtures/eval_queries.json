@@ -1,0 +1,36 @@
+{
+  "overlap_threshold": 0.5,
+  "notes": "A hit counts when retrieved [start_time, end_time] overlaps ground truth by >= 50% of the ground-truth duration.",
+  "queries": [
+    {
+      "id": "q1",
+      "query": "database scaling",
+      "t_start": 8.0,
+      "t_end": 18.0
+    },
+    {
+      "id": "q2",
+      "query": "sharding by user id",
+      "t_start": 28.0,
+      "t_end": 40.0
+    },
+    {
+      "id": "q3",
+      "query": "Redis caching for hot keys",
+      "t_start": 40.0,
+      "t_end": 52.0
+    },
+    {
+      "id": "q4",
+      "query": "Kafka message queues",
+      "t_start": 52.0,
+      "t_end": 64.0
+    },
+    {
+      "id": "q5",
+      "query": "vector embeddings in Qdrant for RAG",
+      "t_start": 64.0,
+      "t_end": 76.0
+    }
+  ]
+}

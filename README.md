@@ -9,62 +9,63 @@ Semantic video search — upload a video, index its transcript, search in natura
 | Layer | Tech |
 |-------|------|
 | Frontend | Vite + React + TypeScript + Tailwind |
-| Backend | FastAPI + SQLAlchemy + Alembic |
+| Backend | FastAPI + SQLAlchemy |
 | ASR | faster-whisper (local, CPU) |
 | Embeddings | BGE-small (local) |
-| Vector DB | Qdrant |
-| Jobs | FIFO queue + SSE progress |
+| Vector DB | **Qdrant Cloud free tier** (no Docker needed) |
+| Jobs | FIFO queue + polling progress UI |
 
 ## Prerequisites
 
-- Python 3.11+ (you have 3.13)
+- Python 3.11+
 - Node 20+
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) — for local Qdrant *(not installed yet)*
-- [FFmpeg](https://ffmpeg.org/download.html) on PATH *(not installed yet)*
+- FFmpeg on PATH
+- Free [Qdrant Cloud](https://cloud.qdrant.io) cluster (URL + API key)
 
-## Project layout
+## Qdrant Cloud setup (free)
 
+1. Sign up at https://cloud.qdrant.io  
+2. Create a free cluster  
+3. Copy **Cluster URL** and **API key** into `backend/.env`:
+
+```env
+QDRANT_URL=https://xxxxx.aws.cloud.qdrant.io:6333
+QDRANT_API_KEY=your_key_here
+QDRANT_COLLECTION=seekai_chunks
 ```
-SeekAI/
-  backend/     # FastAPI API + processing pipeline
-  frontend/    # Vite React app (added in a later step)
-  docs/        # Architecture notes
-  fixtures/    # Sample eval ground-truth later
-```
 
-## Current status
+## Run locally
 
-**Step 1 done:** backend scaffold + Docker Compose for Qdrant + config/ORM skeleton.  
-**Step 2 done:** upload API + Video/Job records + visible FIFO queue positions.  
-**Step 3 done:** FIFO background worker + FFmpeg mono 16 kHz WAV extract + job stage updates.  
-**Step 4 done:** faster-whisper transcription + confidence filter; `GET /api/videos/{id}/transcript`.  
-**Step 5 done:** overlapping chunker (30s / 10s overlap) + unit tests; `GET /api/videos/{id}/chunks`.
+**Terminal 1 — API**
 
-Pipeline now pauses at ~65% after chunking (*embeddings come next*).
-
-```bash
+```powershell
 cd backend
-.\.venv\Scripts\activate
-pip install pytest
-pytest tests/test_chunker.py -v
-```
-
-Next step: BGE embeddings + Qdrant indexing.
-## Quick start (backend only, for now)
-
-```bash
-# 1. Start Qdrant (needs Docker Desktop installed)
-docker compose up -d
-
-# 2. Backend venv + deps
-cd backend
-python -m venv .venv
-.\.venv\Scripts\activate
-pip install -r requirements.txt
-
-# 3. Copy env and run
-copy .env.example .env
+.\.venv\Scripts\Activate.ps1
 uvicorn app.main:app --reload --port 8000
 ```
 
-Open http://127.0.0.1:8000/docs for the interactive API docs.
+**Terminal 2 — UI**
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://127.0.0.1:5173  
+
+Flow: **Upload** → watch progress → **Library** → **Search** → click a result → player seeks.
+
+## Current status
+
+**Backend pipeline:** upload → extract → Whisper → chunk → BGE embed → Qdrant → ready → search  
+**Frontend:** Home, Upload, Library, Search + timestamp seek player  
+**Eval:** `fixtures/` + `backend/scripts/eval_search.py`
+
+## Git commit (you run)
+
+```powershell
+git add .
+git commit -m "Add SeekAI Vite React UI with upload library and seek-to-timestamp search"
+git push origin main
+```

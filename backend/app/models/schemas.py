@@ -16,6 +16,25 @@ class VideoOut(BaseModel):
     created_at: datetime
 
 
+class JobOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    video_id: str
+    status: JobStatus
+    stage: JobStage
+    progress_pct: int
+    queue_position: int | None
+    message: str | None
+    error: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class VideoWithJob(VideoOut):
+    job: JobOut | None = None
+
+
 class TranscriptSegmentOut(BaseModel):
     start: float
     end: float
@@ -44,21 +63,21 @@ class ChunksOut(BaseModel):
     chunks: list[ChunkOut]
 
 
-class JobOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: str
-    video_id: str
-    status: JobStatus
-    stage: JobStage
-    progress_pct: int
-    queue_position: int | None
-    message: str | None
-    error: str | None
-    created_at: datetime
-    updated_at: datetime
-
-
 class UploadResponse(BaseModel):
     video: VideoOut
     job: JobOut
+
+
+class SearchHit(BaseModel):
+    score: float
+    video_id: str | None
+    chunk_index: int | None
+    start_time: float | None
+    end_time: float | None
+    text: str | None
+
+
+class SearchResponse(BaseModel):
+    query: str
+    count: int
+    results: list[SearchHit]
