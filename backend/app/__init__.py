@@ -1,0 +1,1 @@
+"""SeekAI FastAPI application package."""

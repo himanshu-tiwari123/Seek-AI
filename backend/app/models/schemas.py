@@ -1,0 +1,50 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict
+
+from app.db.models import JobStage, JobStatus
+
+
+class VideoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    original_filename: str
+    content_type: str | None
+    size_bytes: int
+    duration_seconds: float | None
+    created_at: datetime
+
+
+class TranscriptSegmentOut(BaseModel):
+    start: float
+    end: float
+    text: str
+    avg_logprob: float
+    no_speech_prob: float
+
+
+class TranscriptOut(BaseModel):
+    video_id: str
+    segment_count: int
+    segments: list[TranscriptSegmentOut]
+
+
+class JobOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    video_id: str
+    status: JobStatus
+    stage: JobStage
+    progress_pct: int
+    queue_position: int | None
+    message: str | None
+    error: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class UploadResponse(BaseModel):
+    video: VideoOut
+    job: JobOut
