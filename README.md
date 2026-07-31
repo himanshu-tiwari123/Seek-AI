@@ -2,7 +2,7 @@
 
 Semantic video search — upload a video, index its transcript, search in natural language, and jump to the matching timestamp.
 
-> Resume / learning project. Built with free, local-first tooling (no paid APIs required).
+> Built with free, local-first tooling (no paid APIs required).
 
 ## Stack (v1)
 
