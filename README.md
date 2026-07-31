@@ -62,10 +62,24 @@ Flow: **Upload** → watch progress → **Library** → **Search** → click a r
 **Frontend:** Home, Upload, Library, Search + timestamp seek player  
 **Eval:** `fixtures/` + `backend/scripts/eval_search.py`
 
-## Git commit (you run)
+## Git commit
 
 ```powershell
 git add .
 git commit -m "Add SeekAI Vite React UI with upload library and seek-to-timestamp search"
 git push origin main
 ```
+
+
+## Image Screenshots
+
+<img width="1919" height="1079" alt="Screenshot 2026-07-31 165435" src="https://github.com/user-attachments/assets/50aa903a-3294-4d5b-93ac-368c4adaad4b" />
+
+<img width="1919" height="1079" alt="Screenshot 2026-07-31 165446" src="https://github.com/user-attachments/assets/b3764076-1da6-4e57-8df6-1ae07d4b12f4" />
+
+<img width="1902" height="1078" alt="Screenshot 2026-07-31 165425" src="https://github.com/user-attachments/assets/1ed38c7d-d7a0-44ed-b451-9fb4ba7bd899" />
+
+<img width="1916" height="1079" alt="Screenshot 2026-07-31 165405" src="https://github.com/user-attachments/assets/9f6884b0-26cb-4d5a-adeb-d6aee1535d0c" />
+
+
+
