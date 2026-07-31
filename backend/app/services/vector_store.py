@@ -38,8 +38,27 @@ def _point_id(video_id: str, chunk_index: int) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{video_id}:{chunk_index}"))
 
 
+def _ensure_payload_indexes(client: QdrantClient, collection_name: str) -> None:
+    """
+    Qdrant Cloud requires a payload index before filtering on a field.
+    Safe to call repeatedly — ignores 'already exists' errors.
+    """
+    try:
+        client.create_payload_index(
+            collection_name=collection_name,
+            field_name="video_id",
+            field_schema=qm.PayloadSchemaType.KEYWORD,
+        )
+        logger.info("Ensured payload index video_id on %s", collection_name)
+    except Exception as exc:  # noqa: BLE001
+        msg = str(exc).lower()
+        if "already" in msg or "exists" in msg:
+            return
+        logger.warning("create_payload_index(video_id) on %s: %s", collection_name, exc)
+
+
 def ensure_collection(vector_size: int | None = None) -> None:
-    """Create the chunks collection if it does not exist."""
+    """Create the chunks collection if needed, and ensure filter indexes exist."""
     client = get_client()
     name = settings.qdrant_collection
     size = vector_size or embeddings_service.embedding_dim()
@@ -52,14 +71,14 @@ def ensure_collection(vector_size: int | None = None) -> None:
             f"(Qdrant Cloud free tier). Details: {exc}"
         ) from exc
 
-    if exists:
-        return
+    if not exists:
+        client.create_collection(
+            collection_name=name,
+            vectors_config=qm.VectorParams(size=size, distance=qm.Distance.COSINE),
+        )
+        logger.info("Created Qdrant collection=%s dim=%s", name, size)
 
-    client.create_collection(
-        collection_name=name,
-        vectors_config=qm.VectorParams(size=size, distance=qm.Distance.COSINE),
-    )
-    logger.info("Created Qdrant collection=%s dim=%s", name, size)
+    _ensure_payload_indexes(client, name)
 
 
 def delete_video_points(video_id: str) -> None:
